@@ -46,23 +46,22 @@ function isSuspiciousHostname(hostname) {
 }
 
 
+// Extends the fetch allowlist with hostnames declared by a FETCHED page (a connected document,
+// the main page of a CONDOC, a comments JSON, ...). Such pages never become the main document,
+// so their connections are never fetched from this tab: the only onward request they can cause
+// is their comments JSON. Only HDOCs (standalone or embedded) have a comments panel.
+// The main document's allowlist is built separately by addDocumentHostnames in content.js.
 function registerDocumentHostnames(html) {
     function tryAdd(urlStr) {
         if (!urlStr) return
         try { documentHostnames.add(new URL(urlStr.trim()).hostname) } catch {}
     }
-    for (const m of html.matchAll(/<doc\s[^>]*url="([^"]+)"/gi)) tryAdd(m[1])
     const cm = html.match(/<comments[^>]*>([^<]+)<\/comments>/i)
     if (cm) tryAdd(cm[1])
-    if (/<condoc[\s>]/i.test(html)) {
-        const mm = html.match(/<main[^>]*>([^<]+)<\/main>/i)
-        if (mm) tryAdd(mm[1])
-    }
     try {
-        const jm = html.match(/id="hdoc-data"[^>]*>([\s\S]*?)<\/script>/i)
+        const jm = html.match(/id=(["'])hdoc-data\1[^>]*>([\s\S]*?)<\/script>/i)
         if (jm) {
-            const j = JSON.parse(jm[1].trim().replace(/^<!\[CDATA\[/, '').replace(/\]\]$/, ''))
-            for (const con of (j.connections ?? [])) tryAdd(con.url)
+            const j = JSON.parse(jm[2].trim())
             tryAdd(j?.panels?.comments?.url)
         }
     } catch {}

@@ -39,14 +39,10 @@ Documents connect to each other using **visible connections** (called "floating 
 
 The main document is shown on the left; any connected documents open in tabs on the right (within the reader UI, not regular browser tabs).
 
+### The `forced` flag
+
+All three embedded variants support an optional `"forced": true` (in the `hdoc-data`, `cdoc-source` or `condoc-source` JSON). When forced, the extension opens the page in the reader right away. When it is unforced, the normal HTML page is shown: the user can press Ctrl+] to open it in the reader, and the popup hides the parsing-rules editor button. Connected documents are parsed whatever the flag says (embedded HDOC and CDOC; CONDOCs are never connected documents).
+
 ## Specs
 
-Spec files live in [noinclude/specs/](../specs/). Currently present:
-- [HDOC_spec.md](../specs/HDOC_spec.md) — full HDOC format specification
-- [CDOC_spec.md](../specs/CDOC_spec.md) — full CDOC format specification
-- [Embedded_HDOC_spec.md](../specs/Embedded_HDOC_spec.md) — Embedded HDOC specification
-- [Embedded_CDOC_spec.md](../specs/Embedded_CDOC_spec.md) — Embedded CDOC specification
-- [Embedded_CONDOC_spec.md](../specs/Embedded_CONDOC_spec.md) — Embedded CONDOC specification
-- [Static_comments_spec.md](../specs/Static_comments_spec.md) — comments JSON format
-
-Not all document types have specs in this repo yet.
+The specs live in a separate repo, [kgcoder/readers-web-specs](https://github.com/kgcoder/readers-web-specs), under `specs/`. Make all spec changes there. Files: `hdoc.md`, `cdoc.md`, `condoc.md`, `embedded-hdoc.md`, `embedded-cdoc.md`, `embedded-condoc.md`, `connections.md`, `parsing-rules.md`, `static-comments.md`.

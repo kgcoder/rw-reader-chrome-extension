@@ -3,7 +3,7 @@
 | File | Role |
 |------|------|
 | `extension/content.js` | Content script injected on all pages. Detects page type, triggers reader or PR Constructor. |
-| `extension/bridge.js` | Communication bridge between content script and page context. |
+| `extension/bridge.js` | Communication bridge between content script and page context. Owns `documentHostnames`, the hard ceiling on what the reader may fetch. `content.js`'s `addDocumentHostnames` fills it from the main document (connections, comments, the CONDOC `<main>`) once the page is going to be shown. `registerDocumentHostnames` then adds only the comments URL of each fetched page, because fetched pages never become main. |
 | `extension/background.js` | Service worker. Proxies `fetchWebPage` messages to bypass CORS. |
 | `extension/popup.html` / `popup.js` | Extension action popup. |
 | `extension/adapter/reader.html` | Main reader UI markup. Entry script (injected by `content.js`): `extension/adapter/startup.js`. |

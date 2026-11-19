@@ -14,10 +14,17 @@ The **RW Reader** Chrome extension (on the Chrome Web Store) is the primary clie
 
 Read the relevant file before working in that area:
 
-- [noinclude/claude/readers-web.md](noinclude/claude/readers-web.md) — the Reader's Web, document formats (standalone and embedded), visible connections, and the list of spec files in [noinclude/specs/](noinclude/specs/).
+- [noinclude/claude/readers-web.md](noinclude/claude/readers-web.md) — the Reader's Web, document formats (standalone and embedded), visible connections, and where the specs live.
 - [noinclude/claude/extension-architecture.md](noinclude/claude/extension-architecture.md) — extension files and their roles, the extension's host adapter.
 - [noinclude/claude/persisted-settings.md](noinclude/claude/persisted-settings.md) — how to add a persisted, cross-tab-synced reader setting (theme, font size, ...). Required reading before adding any user-configurable setting.
 - [extension/reader/CLAUDE.md](extension/reader/CLAUDE.md) and [extension/reader/docs/](extension/reader/docs/) — the reader's own rules, modules, global state (`g.*`), document subtype numbers and the `g.hostAdapter` interface ([host-adapter.md](extension/reader/docs/host-adapter.md)).
+
+## Related repositories
+
+| Repository | Role |
+|------------|------|
+| [kgcoder/readers-web-specs](https://github.com/kgcoder/readers-web-specs) | Format specifications (separate repo; make all spec changes there) |
+| [kgcoder/rw-reader-ui](https://github.com/kgcoder/rw-reader-ui) | Shared reader UI, mounted as the [extension/reader/](extension/reader/) submodule |
 
 ## Key Rules
 

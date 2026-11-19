@@ -406,7 +406,7 @@ function createFavoritesDropdown({ favorites, theme, fontSet, onPick, onChange }
 
 
 function updatePageMetadata(response) {
-    const {areLinksThin,fetchMode,theme,fontSet,favorites,isShowingReader,isShowingParsingRulesConstructor, currentLocation, isUnforcedEmbeddedHDOC} = response
+    const {areLinksThin,fetchMode,theme,fontSet,favorites,isShowingReader,isShowingParsingRulesConstructor, currentLocation, isUnforcedEmbeddedDoc} = response
 
     const settingsMenu = document.getElementById("settingsMenu")
 
@@ -515,7 +515,7 @@ function updatePageMetadata(response) {
         settingsMenu.appendChild(optionLabel)
     }
 
-    if(isUnforcedEmbeddedHDOC){
+    if(isUnforcedEmbeddedDoc){
         //show nothing
     }else if(isShowingReader){
         const rightPageUrlContainer = document.getElementById("right-page-url-container")

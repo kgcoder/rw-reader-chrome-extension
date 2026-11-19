@@ -23,7 +23,7 @@ let fetchMode = 'strict'
 
 let isShowingReader = false
 let isShowingParsingRulesConstructor = false
-let isUnforcedEmbeddedHDOC = false
+let isUnforcedEmbeddedDoc = false // embedded HDOC, CDOC or CONDOC without the 'forced' flag
 
 const RELOAD_SUPPRESS_WINDOW_MS = 2000
     
@@ -45,9 +45,11 @@ async function onKeyPress(e) {
 
         const contentEl  = document.querySelector('.hdoc-content')
         const dataScript = document.getElementById("hdoc-data");
+        const hasEmbeddedHdoc = !!(contentEl && dataScript)
+        const hasEmbeddedCdocOrCondoc = !!(document.getElementById('cdoc-source') || document.getElementById('condoc-source'))
 
-        if (contentEl && dataScript) {
-            await chrome.storage.local.set({showUnforcedHdocAnyway:true})
+        if (hasEmbeddedHdoc || hasEmbeddedCdocOrCondoc) {
+            await chrome.storage.local.set({showUnforcedEmbeddedDocAnyway:true})
             window.location.reload()
             return
         }
@@ -72,6 +74,15 @@ async function onKeyPress(e) {
        
     }
     
+}
+
+
+// One-shot flag set by Ctrl+] right before reloading: show an unforced embedded doc in the reader this time.
+async function consumeShowUnforcedAnyway() {
+    const result = await chrome.storage.local.get('showUnforcedEmbeddedDocAnyway')
+    if (!result.showUnforcedEmbeddedDocAnyway) return false
+    await chrome.storage.local.set({ showUnforcedEmbeddedDocAnyway: false })
+    return true
 }
 
 
@@ -192,7 +203,7 @@ async function sendPageMetadata() {
             isShowingReader,
             isShowingParsingRulesConstructor,
             currentLocation,
-            isUnforcedEmbeddedHDOC
+            isUnforcedEmbeddedDoc
         }
     })
 
@@ -251,6 +262,9 @@ async function saveFavorites(favorites) {
 }
 
 
+// Builds the fetch allowlist (documentHostnames, owned by bridge.js) from the MAIN document:
+// its connections, its comments URL and, for a CONDOC, its <main> page.
+// Pages fetched later only extend it with their comments URL (see registerDocumentHostnames in bridge.js).
 function addDocumentHostnames(contentString, hdocDataJSON, isCondoc) {
     function tryAdd(urlStr) {
         if (!urlStr) return
@@ -261,7 +275,7 @@ function addDocumentHostnames(contentString, hdocDataJSON, isCondoc) {
         tryAdd(hdocDataJSON?.panels?.comments?.url)
         return
     }
-    for (const m of contentString.matchAll(/<doc\s[^>]*url="([^"]+)"/gi)) tryAdd(m[1])
+    for (const m of contentString.matchAll(/<doc\s[^>]*url=(["'])(.*?)\1/gi)) tryAdd(m[2])
     const cm = contentString.match(/<comments[^>]*>([^<]+)<\/comments>/i)
     if (cm) tryAdd(cm[1])
     if (isCondoc) {
@@ -279,6 +293,9 @@ async function showReaderOverlay() {
     let isEmbeddedCdoc = false
     let isEmbeddedCondoc = false
 
+    // Hostnames are registered only once we know the page will be shown in the reader.
+    const hostnameRegistrations = []
+
     const useThinLinks = await getLinkThicknessFromStorage()
     fetchMode = await getFetchModeFromStorage()
 
@@ -295,21 +312,13 @@ async function showReaderOverlay() {
 
         if (dataScript) {
             try {
-                const rawJSON = dataScript.textContent.trim().replace(/^<!\[CDATA\[/, '').replace(/\]\]$/, '')
+                const rawJSON = dataScript.textContent.trim()
 
                 hdocDataJSON = JSON.parse(rawJSON)
 
-                isUnforcedEmbeddedHDOC = !hdocDataJSON.forced
+                isUnforcedEmbeddedDoc = !hdocDataJSON.forced
 
-                if(isUnforcedEmbeddedHDOC){
-                    const result = await chrome.storage.local.get('showUnforcedHdocAnyway')
-                    if(result.showUnforcedHdocAnyway){
-                        await chrome.storage.local.set({showUnforcedHdocAnyway:false})
-                    }else{
-                        return
-                    }
-
-                }
+                if (isUnforcedEmbeddedDoc && !(await consumeShowUnforcedAnyway())) return
 
                 const header = hdocDataJSON.header
                 if (header) {
@@ -319,7 +328,7 @@ async function showReaderOverlay() {
                     }
                 }
 
-                addDocumentHostnames(null, hdocDataJSON, false)
+                hostnameRegistrations.push([null, hdocDataJSON, false])
 
             } catch (e) {
                 console.log(e)
@@ -348,36 +357,30 @@ async function showReaderOverlay() {
         const textViewMatch = contentString.match(/<hdoc\b[^>]*>([\s\S]*?)<\/hdoc>/im)
         const condocMatch = contentString.match(/<condoc\b[^>]*>([\s\S]*?)<\/condoc>/im)
 
-        if (textViewMatch) addDocumentHostnames(textViewMatch[0], null, false)
-        if (collageMatch)  addDocumentHostnames(collageMatch[0],  null, false)
-        if (condocMatch)   addDocumentHostnames(condocMatch[0],   null, true)
+        if (textViewMatch) hostnameRegistrations.push([textViewMatch[0], null, false])
+        if (collageMatch)  hostnameRegistrations.push([collageMatch[0],  null, false])
+        if (condocMatch)   hostnameRegistrations.push([condocMatch[0],   null, true])
 
-        try {
-            const embeddedCdocScript = document.querySelector('#cdoc-source')
-            const source = JSON.parse(embeddedCdocScript.textContent).source;
-            if(source){
-                isEmbeddedCdoc = true
-                addDocumentHostnames(source, null, false)
-                contentString = '<html><body>' + document.body.innerHTML + '</body></html>'
-                contentString = fixSelfClosingTags(contentString)
-
+        for (const { scriptId, isCondoc } of [{ scriptId: 'cdoc-source', isCondoc: false }, { scriptId: 'condoc-source', isCondoc: true }]) {
+            let embeddedData
+            try {
+                embeddedData = JSON.parse(document.getElementById(scriptId).textContent)
+            } catch {
+                continue
             }
-        } catch {
-            //do nothing
-        }
+            if (!embeddedData || !embeddedData.source) continue
 
-        try {
-            const embeddedCondocScript = document.querySelector('#condoc-source')
-            const source = JSON.parse(embeddedCondocScript.textContent).source;
-            if(source){
-                isEmbeddedCondoc = true
-                addDocumentHostnames(source, null, true)
-                contentString = '<html><body>' + document.body.innerHTML + '</body></html>'
-                contentString = fixSelfClosingTags(contentString)
-
+            if (!embeddedData.forced) {
+                isUnforcedEmbeddedDoc = true
+                if (!(await consumeShowUnforcedAnyway())) return
             }
-        } catch {
-            //do nothing
+
+            if (isCondoc) isEmbeddedCondoc = true
+            else isEmbeddedCdoc = true
+            hostnameRegistrations.push([embeddedData.source, null, isCondoc])
+            contentString = '<html><body>' + document.body.innerHTML + '</body></html>'
+            contentString = fixSelfClosingTags(contentString)
+            break
         }
     
 
@@ -437,6 +440,8 @@ async function showReaderOverlay() {
         
 
     }
+
+    for (const args of hostnameRegistrations) addDocumentHostnames(...args)
 
     const res = await fetch(chrome.runtime.getURL("adapter/reader.html"));
     const html = await res.text();
