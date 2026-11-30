@@ -29,7 +29,6 @@ Embedded versions **piggyback on regular HTML pages** — they serve both ordina
 - **Embedded HDOC** — the HTML page contains a `<div class="hdoc-content">` with the main content and a `<script type="application/json" id="hdoc-data">` block with structured metadata (header, panels, connections, removal-selectors).
 - **Embedded CDOC** — a `<script type="application/json" id="cdoc-data">` block with structured data (`svg`, `connections`, `republishing-policy`). The title is the page's `document.title`. The reader turns it into a standalone CDOC (`reader/parsers/EmbCDOCParser.js`) and passes that to the CDOC parser.
 - **Embedded CONDOC** — the same pattern, using `id="condoc-data"` (`main`, `description`, `connections`; the title is again `document.title`).
-- **Legacy embedded CDOC/CONDOC** — `id="cdoc-source"` / `id="condoc-source"` with the whole standalone source in one `"source"` string. It is still supported temporarily; the structured `-data` script wins if both are present.
 
 ### Visible Connections
 
@@ -42,7 +41,7 @@ The main document is shown on the left; any connected documents open in tabs on 
 
 ### The `forced` flag
 
-All three embedded variants support an optional `"forced": true` (in the `hdoc-data`, `cdoc-data` or `condoc-data` JSON, or in the legacy `cdoc-source` / `condoc-source` JSON). When forced, the extension opens the page in the reader right away. When it is unforced, the normal HTML page is shown: the user can press Ctrl+] to open it in the reader, and the popup hides the parsing-rules editor button. Connected documents are parsed whatever the flag says (embedded HDOC and CDOC; CONDOCs are never connected documents).
+All three embedded variants support an optional `"forced": true` (in the `hdoc-data`, `cdoc-data` or `condoc-data` JSON). When forced, the extension opens the page in the reader right away. When it is unforced, the normal HTML page is shown: the user can press Ctrl+] to open it in the reader, and the popup hides the parsing-rules editor button. Connected documents are parsed whatever the flag says (embedded HDOC and CDOC; CONDOCs are never connected documents).
 
 ## Specs
 

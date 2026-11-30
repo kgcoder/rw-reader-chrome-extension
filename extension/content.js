@@ -27,13 +27,10 @@ let isUnforcedEmbeddedDoc = false // embedded HDOC, CDOC or CONDOC without the '
 
 const RELOAD_SUPPRESS_WINDOW_MS = 2000
 
-// Embedded CDOC/CONDOC data scripts, in detection order. The "-source" ids are the legacy format
-// (whole source in a "source" string), supported temporarily alongside the structured "-data" format.
+// Embedded CDOC/CONDOC data scripts, in detection order, with the field each one requires.
 const EMBEDDED_CDOC_CONDOC_SCRIPTS = [
-    { scriptId: 'cdoc-data',     isCondoc: false, isLegacy: false },
-    { scriptId: 'cdoc-source',   isCondoc: false, isLegacy: true },
-    { scriptId: 'condoc-data',   isCondoc: true,  isLegacy: false },
-    { scriptId: 'condoc-source', isCondoc: true,  isLegacy: true },
+    { scriptId: 'cdoc-data',   isCondoc: false, requiredField: 'svg' },
+    { scriptId: 'condoc-data', isCondoc: true,  requiredField: 'main' },
 ]
     
     
@@ -371,7 +368,7 @@ async function showReaderOverlay() {
         if (collageMatch)  hostnameRegistrations.push([collageMatch[0],  null, false])
         if (condocMatch)   hostnameRegistrations.push([condocMatch[0],   null, true])
 
-        for (const { scriptId, isCondoc, isLegacy } of EMBEDDED_CDOC_CONDOC_SCRIPTS) {
+        for (const { scriptId, isCondoc, requiredField } of EMBEDDED_CDOC_CONDOC_SCRIPTS) {
             let embeddedData
             try {
                 embeddedData = JSON.parse(document.getElementById(scriptId).textContent)
@@ -379,7 +376,6 @@ async function showReaderOverlay() {
                 continue
             }
             if (!embeddedData) continue
-            const requiredField = isLegacy ? 'source' : (isCondoc ? 'main' : 'svg')
             const requiredValue = embeddedData[requiredField]
             if (typeof requiredValue !== 'string' || !requiredValue.trim()) continue
 
@@ -390,9 +386,8 @@ async function showReaderOverlay() {
 
             if (isCondoc) isEmbeddedCondoc = true
             else isEmbeddedCdoc = true
-            if (isLegacy) hostnameRegistrations.push([embeddedData.source, null, isCondoc])
-            else hostnameRegistrations.push([null, embeddedData, isCondoc])
-            // The title is kept because the structured format takes the document title from the page's <title>.
+            hostnameRegistrations.push([null, embeddedData, isCondoc])
+            // The title is kept because the embedded CDOC/CONDOC title is the page's <title>.
             const escapedTitle = document.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             // The data script may also sit in <head>, which isn't copied, so it's added to the body then.
             const dataScript = document.getElementById(scriptId)
