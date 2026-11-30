@@ -69,6 +69,12 @@ Smoke case numbers refer to `Testing_roadmap.md` §3 (plugin repo, `noinclude/`)
   `.hdoc-content` + `#hdoc-data` JSON.
 - `forced-embedded-hdoc.html` — same shape with `"forced": true`, so it renders as HDOC
   even as the main left-side document.
+- `basic-embedded-cdoc.html` — forced Embedded CDOC in the structured `#cdoc-data` format
+  (`svg` + `connections`); the title comes from the page's `<title>`.
+- `basic-embedded-condoc.html` — forced Embedded CONDOC in the structured `#condoc-data`
+  format (`main` + `connections`).
+- `legacy-embedded-cdoc.html` — the legacy `#cdoc-source` format (whole source in one
+  `"source"` string); still supported temporarily.
 
 ### `hostile-embedded/`
 - `missing-h1-embedded-hdoc.html` — valid markup but no `header.h1` in the JSON;

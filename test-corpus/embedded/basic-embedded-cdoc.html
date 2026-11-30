@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Embedded CDOC — test collage</title>
+</head>
+<body>
+  <p>An ordinary HTML page carrying an Embedded CDOC in the structured <code>#cdoc-data</code>
+  format. With <code>"forced": true</code> the extension should render the collage, titled
+  "Embedded CDOC — test collage" (from this page's &lt;title&gt;).</p>
+
+  <script type="application/json" id="cdoc-data">
+  {
+    "forced": true,
+    "republishing-policy": "allow",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"800\" height=\"600\"><rect x=\"40\" y=\"40\" width=\"720\" height=\"520\" fill=\"#eef\" stroke=\"#336\"/><text x=\"80\" y=\"120\" font-size=\"32\">Embedded CDOC<\/text><\/svg>",
+    "connections": [
+      {
+        "url": "https://example.com/page",
+        "title": "Page Title",
+        "flinks": [
+          "p|x:42.5;y:118.3;r:0.147_i:769;l:256;h:ff3d6e;e:Vy4="
+        ]
+      }
+    ]
+  }
+  </script>
+</body>
+</html>

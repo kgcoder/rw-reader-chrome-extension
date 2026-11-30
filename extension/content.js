@@ -26,6 +26,15 @@ let isShowingParsingRulesConstructor = false
 let isUnforcedEmbeddedDoc = false // embedded HDOC, CDOC or CONDOC without the 'forced' flag
 
 const RELOAD_SUPPRESS_WINDOW_MS = 2000
+
+// Embedded CDOC/CONDOC data scripts, in detection order. The "-source" ids are the legacy format
+// (whole source in a "source" string), supported temporarily alongside the structured "-data" format.
+const EMBEDDED_CDOC_CONDOC_SCRIPTS = [
+    { scriptId: 'cdoc-data',     isCondoc: false, isLegacy: false },
+    { scriptId: 'cdoc-source',   isCondoc: false, isLegacy: true },
+    { scriptId: 'condoc-data',   isCondoc: true,  isLegacy: false },
+    { scriptId: 'condoc-source', isCondoc: true,  isLegacy: true },
+]
     
     
 document.addEventListener('DOMContentLoaded', onLoad);
@@ -46,7 +55,7 @@ async function onKeyPress(e) {
         const contentEl  = document.querySelector('.hdoc-content')
         const dataScript = document.getElementById("hdoc-data");
         const hasEmbeddedHdoc = !!(contentEl && dataScript)
-        const hasEmbeddedCdocOrCondoc = !!(document.getElementById('cdoc-source') || document.getElementById('condoc-source'))
+        const hasEmbeddedCdocOrCondoc = EMBEDDED_CDOC_CONDOC_SCRIPTS.some(({ scriptId }) => !!document.getElementById(scriptId))
 
         if (hasEmbeddedHdoc || hasEmbeddedCdocOrCondoc) {
             await chrome.storage.local.set({showUnforcedEmbeddedDocAnyway:true})
@@ -273,6 +282,7 @@ function addDocumentHostnames(contentString, hdocDataJSON, isCondoc) {
     if (hdocDataJSON) {
         for (const con of (hdocDataJSON.connections ?? [])) tryAdd(con.url)
         tryAdd(hdocDataJSON?.panels?.comments?.url)
+        if (isCondoc && typeof hdocDataJSON.main === 'string') tryAdd(hdocDataJSON.main)
         return
     }
     for (const m of contentString.matchAll(/<doc\s[^>]*url=(["'])(.*?)\1/gi)) tryAdd(m[2])
@@ -361,14 +371,17 @@ async function showReaderOverlay() {
         if (collageMatch)  hostnameRegistrations.push([collageMatch[0],  null, false])
         if (condocMatch)   hostnameRegistrations.push([condocMatch[0],   null, true])
 
-        for (const { scriptId, isCondoc } of [{ scriptId: 'cdoc-source', isCondoc: false }, { scriptId: 'condoc-source', isCondoc: true }]) {
+        for (const { scriptId, isCondoc, isLegacy } of EMBEDDED_CDOC_CONDOC_SCRIPTS) {
             let embeddedData
             try {
                 embeddedData = JSON.parse(document.getElementById(scriptId).textContent)
             } catch {
                 continue
             }
-            if (!embeddedData || !embeddedData.source) continue
+            if (!embeddedData) continue
+            const requiredField = isLegacy ? 'source' : (isCondoc ? 'main' : 'svg')
+            const requiredValue = embeddedData[requiredField]
+            if (typeof requiredValue !== 'string' || !requiredValue.trim()) continue
 
             if (!embeddedData.forced) {
                 isUnforcedEmbeddedDoc = true
@@ -377,8 +390,14 @@ async function showReaderOverlay() {
 
             if (isCondoc) isEmbeddedCondoc = true
             else isEmbeddedCdoc = true
-            hostnameRegistrations.push([embeddedData.source, null, isCondoc])
-            contentString = '<html><body>' + document.body.innerHTML + '</body></html>'
+            if (isLegacy) hostnameRegistrations.push([embeddedData.source, null, isCondoc])
+            else hostnameRegistrations.push([null, embeddedData, isCondoc])
+            // The title is kept because the structured format takes the document title from the page's <title>.
+            const escapedTitle = document.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            // The data script may also sit in <head>, which isn't copied, so it's added to the body then.
+            const dataScript = document.getElementById(scriptId)
+            const dataScriptOutsideBody = document.body.contains(dataScript) ? '' : dataScript.outerHTML
+            contentString = '<html><head><title>' + escapedTitle + '</title></head><body>' + document.body.innerHTML + dataScriptOutsideBody + '</body></html>'
             contentString = fixSelfClosingTags(contentString)
             break
         }

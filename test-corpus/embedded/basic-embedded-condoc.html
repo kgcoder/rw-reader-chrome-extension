@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Embedded CONDOC — test connections</title>
+</head>
+<body>
+  <p>An ordinary HTML page carrying an Embedded CONDOC in the structured <code>#condoc-data</code>
+  format. With <code>"forced": true</code> the extension should load <code>main</code> on the
+  left and draw the connections.</p>
+
+  <script type="application/json" id="condoc-data">
+  {
+    "forced": true,
+    "description": "Test connection document.",
+    "main": "https://example.com/some-article",
+    "connections": [
+      {
+        "url": "https://example.com/related-page",
+        "title": "Related Page",
+        "flinks": [
+          "i:12;l:44;h:ff3d6e;e:Vy4=_p|x:42.5;y:118.3;r:0.147"
+        ]
+      }
+    ]
+  }
+  </script>
+</body>
+</html>
