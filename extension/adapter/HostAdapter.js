@@ -53,6 +53,9 @@ export default class HostAdapter {
     currentDocumentCloseButtonId = "CurrentDocumentCloseButton"
 
     shouldBlockCrossOriginCommentsRequests = false
+    // The background service worker can always fetch pages on other sites,
+    // so showCrossOriginFetchBlocked() isn't needed.
+    canFetchCrossOriginPages = true
     isPromotionalButtonSupported = false
 
     
